@@ -1,0 +1,35 @@
+{
+    "geode": "6.0.0",
+    "gd": {
+        "win": "2.2091",
+        "android": "2.2091",
+        "mac": "2.2091",
+        "ios": "2.2091"
+    },
+    "id": "hoangphuccgd.collaboration",
+    "name": "Collaboration",
+    "version": "v0.1.0",
+    "developer": "HoangphuccGD",
+    "description": "A prototype of level collaboration for the editor with a collab list, chat and invite IDs, where nothing goes online yet.",
+    "links": {
+        "source": "https://github.com/HoangPhucc-GD/Collaboration",
+        "community": "https://discord.gg/xppM27hKrt"
+    },
+    "issues": {
+        "info": "Report bugs and suggestions on GitHub.",
+        "url": "https://github.com/HoangPhucc-GD/Collaboration/issues"
+    },
+    "tags": [
+        "editor",
+        "interface",
+        "offline"
+    ],
+    "dependencies": {
+        "geode.node-ids": ">=v1.24.0"
+    },
+    "resources": {
+        "sprites": [
+            "resources/*.png"
+        ]
+    }
+}
