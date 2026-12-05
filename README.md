@@ -2,27 +2,28 @@
 
 A Geode mod for Geometry Dash 2.2091, by **HoangphuccGD**.
 
-> **Stage 1: prototype.** The interface works, but everything stays on your device.
-> Nothing is uploaded, nobody else can join, and chat messages are not sent anywhere.
+> **Stage 2.** Rooms, invite IDs and chat work through a server. Sharing the level itself and
+> editing together are not there yet (Stages 3 and 4).
 
-## What works in Stage 1
-- A **Collab** button in the Create menu opens your collaboration list
-- **TURN TO COLLAB** in the editor pause menu (with a Yes / No question) creates a collab and its ID
-- Collab IDs look like `ABCD-2345`; copy them from the list or from the chat window
-- **SEARCH BY ID** checks an ID (online search is Stage 2)
-- Chat window (messages stay on this device)
-- Only the name of the logged-in GD account is read. The mod never asks for a password
+## What works
+- A **Collab** button in the Create menu opens your collab list
+- **NEW COLLAB** makes a collab with an ID such as `ABCD-2345`
+- **FIND ID** looks up a friend's ID, and **JOIN** adds you
+- **CHAT** with everyone in a collab (refreshes every few seconds)
+- Sign-in with [Argon](https://github.com/GlobedGD/argon): the mod never asks for a password
+- A consent screen before the first connection, and **PRIVACY** to sign out or delete your data
+
+## Set up
+1. Run the server in [`server/`](server/README.md), or use the address of one you trust.
+2. In the mod settings, type the **Server address**.
+3. Open the Create menu, tap **Collab**, and agree on the consent screen.
 
 ## Roadmap
 See [docs/PLAN.md](docs/PLAN.md).
 
-1. Interface (this version)
-2. Small server, sign-in with Argon, chat and rooms by ID
-3. Save the level on the server, download it when joining
-4. Live editing together (hardest part)
-
 ## Development
 This mod was written with the help of an AI assistant (Claude, by Anthropic).
+The server has automated tests (`server/test_server.py`).
 
 ## Install
 Needs GD 2.2091, Geode 6.0.0+ and Node IDs 1.24.0+.

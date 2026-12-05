@@ -1,20 +1,26 @@
 # Collaboration
 
-A prototype of level collaboration for the editor with a collab list, chat and invite IDs, where nothing goes online yet.
+Collaboration rooms for the editor with invite IDs and chat, running on a server you choose; live editing is not ready yet.
 
-> **Stage 1 (prototype).** Everything is saved on your device only. Nothing is uploaded and no one else can join yet. Real online collaboration is planned for the next stages.
+> **Stage 2.** You can create a collab, send its ID to friends, and chat. Sharing the level itself and editing together are planned for the next stages.
 
-## What you can do now
+## Set up
 
-- **Create menu:** tap the **Collab** button to open your collaboration list.
-- **Editor:** pause, then tap **TURN TO COLLAB** and confirm with **Yes**. You get a collab ID such as `ABCD-2345`.
-- **Collab list:** copy the ID, open the chat, or remove a collab from your list.
-- **SEARCH BY ID:** type an ID to look it up.
-- **Chat:** write messages (kept on this device for now).
+1. Run the server (see the `server` folder of the source code) or get the address of one you trust.
+2. Open this mod's settings and type the **Server address**.
+3. Open the Create menu and tap **Collab**. The first time, the mod shows what it will send and waits for you to agree.
+
+## What you can do
+
+- **NEW COLLAB:** make a collab and get an ID such as `ABCD-2345`.
+- **FIND ID:** type an ID from a friend and **JOIN**.
+- **CHAT:** talk with everyone in the collab.
+- **COPY:** copy the ID. **X** (tap twice) leaves a collab.
+- **PRIVACY:** sign out, forget your agreement, or delete your data from the server.
 
 ## Your account
 
-The mod only reads the name that Geometry Dash already shows for the account you are logged in with. It never asks for your password.
+Sign-in uses Argon, so your password is never asked for or sent. The mod only sends your account ID and name, collab names and chat messages, and only to the server address you set.
 
 ## Community
 

@@ -8,9 +8,9 @@
     },
     "id": "hoangphuccgd.collaboration",
     "name": "Collaboration",
-    "version": "v0.1.0",
+    "version": "v0.2.0",
     "developer": "HoangphuccGD",
-    "description": "A prototype of level collaboration for the editor with a collab list, chat and invite IDs, where nothing goes online yet.",
+    "description": "Collaboration rooms for the editor with invite IDs and chat, running on a server you choose; live editing is not ready yet.",
     "links": {
         "source": "https://github.com/HoangPhucc-GD/Collaboration",
         "community": "https://discord.gg/xppM27hKrt"
@@ -22,7 +22,7 @@
     "tags": [
         "editor",
         "interface",
-        "offline"
+        "online"
     ],
     "dependencies": {
         "geode.node-ids": ">=v1.24.0"
@@ -31,5 +31,13 @@
         "sprites": [
             "resources/*.png"
         ]
+    },
+    "settings": {
+        "server-url": {
+            "type": "string",
+            "name": "Server address",
+            "description": "Address of your collaboration server, for example https://example.com. Leave it empty to stay offline.",
+            "default": ""
+        }
     }
 }

@@ -1,3 +1,11 @@
+# v0.2.0
+- Stage 2: rooms, invite IDs and chat now run through a server. Sign-in uses Argon, so no password is asked for.
+- NEW COLLAB in the collab list (the editor button is removed).
+- FIND ID can now find and JOIN a friend's collab.
+- A consent screen shows what is sent before the first connection.
+- PRIVACY: sign out, forget the agreement, or delete your data from the server.
+- New setting: Server address.
+- Includes the server (`server/`) with tests.
+
 # v0.1.0
-- First prototype (Stage 1): Collab button in the Create menu, collab list, TURN TO COLLAB in the editor pause menu, collab IDs, search by ID and a local chat.
-- Nothing is sent online yet.
+- First prototype (Stage 1): interface only, nothing was sent online.

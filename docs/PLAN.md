@@ -1,42 +1,42 @@
 # Collaboration plan
 
 ## Where we are
-**Stage 1** is a prototype of the interface. It uses data stored on the device only.
+**Stage 2** is done (not yet tried in the game): rooms, invite IDs and chat run through a small server, and sign-in uses Argon.
+Level contents and live editing are **not** there yet.
 
 ## Stages
-1. **Interface**: Create menu button, collab list, TURN TO COLLAB, IDs, search, chat window.
-2. **Server and sign-in**: a small server for rooms and chat, sign-in with Argon.
-3. **Saving**: keep the level on the server, download it when you join.
+1. **Interface**: done.
+2. **Server and sign-in**: done. See `server/README.md`.
+3. **Saving**: keep the level on the server and download it when you join.
 4. **Live editing**: send every editor action (place, move, rotate, delete, undo, groups, triggers) to the other people in the room.
 
-## Sign-in (Stage 2)
-The mod will never ask for a Geometry Dash password. Sign-in will use
-[Argon](https://github.com/GlobedGD/argon), which proves who you are without
-sending your password to anyone.
+## How sign-in works
+The mod never sees or asks for a Geometry Dash password.
+1. The player agrees on the consent screen (what is sent, to which server).
+2. [Argon](https://github.com/GlobedGD/argon) proves who the player is and gives a token.
+3. The mod sends the token once to our server. The server asks Argon whether it is valid, then forgets it, and answers with its own random session.
+4. The session lives in memory only. Closing the game ends it. A session belongs to the server that gave it out: if the server address is changed, it is dropped and never sent to the new one.
 
-## Privacy rules for Stage 2
-Stage 2 is the first stage that sends data over the internet, so before the first
-connection the mod must:
-- show a clear screen saying exactly what is sent (account ID and name, level data, chat messages),
-- ask for the player's agreement, and not connect without it,
-- allow turning it off again at any time.
+The Argon token works for other Argon-based services too, so it is only ever sent to the server address the player agreed to.
+
+## Privacy rules
+- Nothing is sent before the player agrees. Changing the server address asks again.
+- The consent screen says what is sent: account ID and name, collab names, chat messages, and whether the address is encrypted.
+- **PRIVACY** in the list signs out, forgets the consent, or deletes everything the server holds.
 
 ## Safety rules
-- Everything that comes from the server or other players is untrusted: it is cleaned and checked before use (chat text already goes through `ChatStore::clean`).
-- Collab IDs are not secrets. The server will check membership before sending anything.
+- Everything that comes from the server is untrusted and checked before use (`NetParse`, `Text`).
+- Collab IDs are not secrets. The server checks membership before it shows or accepts anything.
 - Passwords are never handled, stored or logged.
-
-## What Stage 2 needs
-A place to run a small server all the time (hosting), and someone responsible for it and for the data it holds.
 
 ## Code map
 | File | Job |
 |---|---|
 | `CreatorHook.cpp` | The Collab button in the Create menu |
-| `EditorHook.cpp` | TURN TO COLLAB / COLLAB CHAT in the editor pause menu |
-| `Popups.cpp` | Collab list, search by ID and chat windows |
-| `CollabStore` | The collabs on this device |
-| `CollabId` | Making and checking IDs |
-| `ChatStore` | Chat messages (in memory) |
+| `Popups.hpp`, `NetPopup.cpp`, `ListPopups.cpp`, `ChatPopup.cpp` | All windows |
+| `Net.cpp` | Settings, consent, sign-in and requests |
+| `NetParse.cpp` | Reads the server's answers safely |
+| `CollabId`, `Text` | IDs and text cleaning |
 | `Account` | Reads the logged-in name |
 | `Ui` | Colors and the shared button look |
+| `server/` | The server, its tests and a Dockerfile |
