@@ -36,14 +36,17 @@ private:
 // Says exactly what will be sent, and asks first
 class ConsentPopup : public geode::Popup {
 public:
-    static void open(std::function<void()> onAgree);
+    // onAgree runs after "I AGREE"; onDecline after "NO THANKS"
+    static void open(std::function<void()> onAgree, std::function<void()> onDecline);
 
 protected:
-    bool init(std::function<void()> onAgree);
+    bool init(std::function<void()> onAgree, std::function<void()> onDecline);
 
 private:
     void agree();
+    void decline();
     std::function<void()> m_onAgree;
+    std::function<void()> m_onDecline;
 };
 
 // Sign out, forget the consent, delete everything the server has about you
@@ -71,6 +74,12 @@ private:
 class CollabListPopup : public NetPopup {
 public:
     static CollabListPopup* create(int page = 0);
+    ~CollabListPopup();
+
+    // Asks the open list (if there is one) to reload. The windows opened from the
+    // list call this. It is a plain function on purpose: a callback that held the
+    // list would keep it alive forever.
+    static void refreshOpen();
 
 protected:
     bool init(int page);
@@ -88,6 +97,7 @@ private:
     void setConfirm(int index);
     void onRemove(int index);
 
+    net::Holder m_leave; // separate from m_web: leaving then reloading must not replace its own task
     cocos2d::CCLabelBMFont* m_account = nullptr;
     cocos2d::CCLabelBMFont* m_pageLabel = nullptr;
     std::vector<cocos2d::CCNode*> m_dynamic;                // rows made for the current list
@@ -102,17 +112,16 @@ private:
 // Makes a new collab and shows its ID
 class NewCollabPopup : public NetPopup {
 public:
-    static NewCollabPopup* create(std::function<void()> onChanged);
+    static NewCollabPopup* create();
 
 protected:
-    bool init(std::function<void()> onChanged);
+    bool init();
     void onReady() override;
 
 private:
     void submit();
 
     geode::TextInput* m_input = nullptr;
-    std::function<void()> m_onChanged;
     bool m_ready = false;
     bool m_busy = false;
 };
@@ -120,10 +129,10 @@ private:
 // Type a friend's ID to see their collab and join it
 class SearchPopup : public NetPopup {
 public:
-    static SearchPopup* create(std::function<void()> onChanged);
+    static SearchPopup* create();
 
 protected:
-    bool init(std::function<void()> onChanged);
+    bool init();
     void onReady() override;
 
 private:
@@ -132,7 +141,6 @@ private:
 
     geode::TextInput* m_input = nullptr;
     CCMenuItemSpriteExtra* m_joinItem = nullptr;
-    std::function<void()> m_onChanged;
     std::string m_found; // ID that JOIN would join
     bool m_ready = false;
     bool m_busy = false;

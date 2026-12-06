@@ -10,17 +10,18 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import collab_server as cs
 
 
-def fake_argon(account_id, token):
-    """'good-<id>' is a valid token for that account; everything else is not."""
+def fake_argon(token):
+    """'good-<id>' is a valid token of account <id>; 'unreachable' means Argon is down."""
     if token == "unreachable":
         return None
-    if token == "good-%d" % account_id:
-        return True, "User%d" % account_id
-    return False, None
+    if token.startswith("good-") and token[5:].isdigit():
+        return int(token[5:]), "User%s" % token[5:]
+    return False
 
 
 class ServerTest(unittest.TestCase):
@@ -39,7 +40,7 @@ class ServerTest(unittest.TestCase):
         return self.app.handle(method, path, headers, data, "1.2.3.4")
 
     def sign_in(self, account_id):
-        status, data = self.call("/v1/auth", {"account_id": account_id, "argon_token": "good-%d" % account_id})
+        status, data = self.call("/v1/auth", {"argon_token": "good-%d" % account_id})
         self.assertEqual(status, 200, data)
         return data["session"]
 
@@ -62,34 +63,41 @@ class ServerTest(unittest.TestCase):
 
     # sign-in ---------------------------------------------------------------
     def test_sign_in_ok_and_name_comes_from_argon(self):
-        status, data = self.call("/v1/auth", {"account_id": 7, "argon_token": "good-7", "username": "Hacker"})
+        status, data = self.call("/v1/auth", {"argon_token": "good-7", "account_id": 999, "username": "Hacker"})
         self.assertEqual(status, 200)
-        self.assertEqual(data["username"], "User7")  # a name sent by the player is ignored
+        self.assertEqual((data["account_id"], data["username"]), (7, "User7"))  # what the client says is ignored
         self.assertGreater(len(data["session"]), 30)
 
     def test_sign_in_wrong_token(self):
-        self.assertEqual(self.call("/v1/auth", {"account_id": 7, "argon_token": "good-8"})[0], 401)
+        self.assertEqual(self.call("/v1/auth", {"argon_token": "nonsense"})[0], 401)
 
-    def test_sign_in_cannot_use_someone_elses_account(self):
-        # a token that is valid for account 8 must not give a session for account 7
-        self.assertEqual(self.call("/v1/auth", {"account_id": 7, "argon_token": "good-8"})[0], 401)
+    def test_account_comes_from_the_token_not_from_the_request(self):
+        # a client cannot ask for a session of another account
+        session = self.call("/v1/auth", {"argon_token": "good-7", "account_id": 8})[1]["session"]
+        self.assertEqual(self.create(session)["host"], "User7")
 
     def test_sign_in_bad_input(self):
-        for body in [{}, {"account_id": "7", "argon_token": "x"}, {"account_id": 0, "argon_token": "x"},
-                     {"account_id": -3, "argon_token": "x"}, {"account_id": True, "argon_token": "x"},
-                     {"account_id": 7, "argon_token": ""}, {"account_id": 7, "argon_token": "x" * 600},
-                     {"account_id": 7, "argon_token": 5}]:
+        for body in [{}, {"argon_token": ""}, {"argon_token": 5}, {"argon_token": None},
+                     {"argon_token": ["good-1"]}, {"argon_token": "x" * (cs.MAX_TOKEN + 1)}]:
             self.assertEqual(self.call("/v1/auth", body)[0], 400, body)
 
+    def test_long_tokens_are_accepted(self):
+        # real Argon tokens are long; anything up to the limit must reach the verifier
+        seen = []
+        app = cs.App(os.path.join(self.dir.name, "l.db"), lambda t: seen.append(t) or (3, "Long"), cs.Limits())
+        token = "x" * cs.MAX_TOKEN
+        self.assertEqual(app.handle("POST", "/v1/auth", {}, json.dumps({"argon_token": token}).encode(), "1.1.1.1")[0], 200)
+        self.assertEqual(seen, [token])
+
     def test_sign_in_when_argon_is_down(self):
-        self.assertEqual(self.call("/v1/auth", {"account_id": 7, "argon_token": "unreachable"})[0], 502)
+        self.assertEqual(self.call("/v1/auth", {"argon_token": "unreachable"})[0], 502)
 
     def test_sign_in_is_rate_limited_per_address(self):
         app = cs.App(os.path.join(self.dir.name, "r.db"), fake_argon, cs.Limits(auth_per_window=3))
-        codes = [app.handle("POST", "/v1/auth", {}, json.dumps({"account_id": 1, "argon_token": "no"}).encode(), "9.9.9.9")[0]
+        codes = [app.handle("POST", "/v1/auth", {}, json.dumps({"argon_token": "no"}).encode(), "9.9.9.9")[0]
                  for _ in range(5)]
         self.assertEqual(codes, [401, 401, 401, 429, 429])
-        other = app.handle("POST", "/v1/auth", {}, json.dumps({"account_id": 1, "argon_token": "no"}).encode(), "8.8.8.8")[0]
+        other = app.handle("POST", "/v1/auth", {}, json.dumps({"argon_token": "no"}).encode(), "8.8.8.8")[0]
         self.assertEqual(other, 401)  # another address is not blocked
 
     def test_token_is_not_stored(self):
@@ -117,7 +125,7 @@ class ServerTest(unittest.TestCase):
 
     def test_requests_are_rate_limited_per_session(self):
         app = cs.App(os.path.join(self.dir.name, "q.db"), fake_argon, cs.Limits(requests_per_window=3))
-        s = app.handle("POST", "/v1/auth", {}, json.dumps({"account_id": 1, "argon_token": "good-1"}).encode(), "1.1.1.1")[1]["session"]
+        s = app.handle("POST", "/v1/auth", {}, json.dumps({"argon_token": "good-1"}).encode(), "1.1.1.1")[1]["session"]
         codes = [app.handle("POST", "/v1/collabs/list", {"Authorization": "Bearer " + s}, b"{}", "1.1.1.1")[0] for _ in range(5)]
         self.assertEqual(codes, [200, 200, 200, 429, 429])
 
@@ -291,7 +299,7 @@ class ServerTest(unittest.TestCase):
 
     def test_chat_speed_limit(self):
         app = cs.App(os.path.join(self.dir.name, "c.db"), fake_argon, cs.Limits(send_interval=60.0))
-        s = app.handle("POST", "/v1/auth", {}, json.dumps({"account_id": 1, "argon_token": "good-1"}).encode(), "1.1.1.1")[1]["session"]
+        s = app.handle("POST", "/v1/auth", {}, json.dumps({"argon_token": "good-1"}).encode(), "1.1.1.1")[1]["session"]
         h = {"Authorization": "Bearer " + s}
         cid = app.handle("POST", "/v1/collabs/create", h, b'{"name":"a"}', "1.1.1.1")[1]["collab"]["id"]
         body = json.dumps({"id": cid, "text": "hi"}).encode()
@@ -328,6 +336,22 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM messages").fetchone()[0], 0)
 
     # a few tests over real HTTP -----------------------------------------------
+    def test_a_silent_connection_is_dropped(self):
+        import socket
+        handler = cs.make_handler(self.app)
+        self.assertEqual(handler.timeout, 15)  # connections that stay silent are closed
+        server = cs.make_server(self.app, "127.0.0.1", 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            # a client that connects and sends nothing must not stop the server from answering others
+            idle = socket.create_connection(("127.0.0.1", server.server_address[1]), timeout=5)
+            with urllib.request.urlopen("http://127.0.0.1:%d/v1/status" % server.server_address[1], timeout=5) as r:
+                self.assertEqual(json.loads(r.read())["ok"], True)
+            idle.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_over_http(self):
         server = cs.make_server(self.app, "127.0.0.1", 0)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -349,7 +373,7 @@ class ServerTest(unittest.TestCase):
 
             with urllib.request.urlopen(base + "/v1/status", timeout=5) as response:
                 self.assertEqual(json.loads(response.read())["ok"], True)
-            status, auth = post("/v1/auth", {"account_id": 3, "argon_token": "good-3"})
+            status, auth = post("/v1/auth", {"argon_token": "good-3"})
             self.assertEqual(status, 200)
             status, made = post("/v1/collabs/create", {"name": "Over HTTP"}, auth["session"])
             self.assertEqual((status, made["collab"]["name"]), (200, "Over HTTP"))
@@ -359,6 +383,134 @@ class ServerTest(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+
+class ProxyTest(unittest.TestCase):
+    """Sign-ins are limited per address; behind a proxy the address comes from X-Forwarded-For."""
+
+    def run_attempts(self, trust_proxy, forwarded_values):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        app = cs.App(os.path.join(folder.name, "p.db"), fake_argon, cs.Limits(auth_per_window=2), trust_proxy=trust_proxy)
+        server = cs.make_server(app, "127.0.0.1", 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (server.shutdown(), server.server_close()))
+        codes = []
+        for forwarded in forwarded_values:
+            request = urllib.request.Request(
+                "http://127.0.0.1:%d/v1/auth" % server.server_address[1],
+                data=json.dumps({"argon_token": "nonsense"}).encode(), method="POST")
+            request.add_header("X-Forwarded-For", forwarded)
+            try:
+                urllib.request.urlopen(request, timeout=5)
+            except urllib.error.HTTPError as error:
+                codes.append(error.code)
+        return codes
+
+    def test_without_trust_the_header_is_ignored(self):
+        # every request comes from 127.0.0.1, whatever the header says
+        self.assertEqual(self.run_attempts(False, ["1.1.1.1", "2.2.2.2", "3.3.3.3"]), [401, 401, 429])
+
+    def test_with_trust_each_player_has_their_own_limit(self):
+        self.assertEqual(self.run_attempts(True, ["1.1.1.1", "1.1.1.1", "1.1.1.1", "2.2.2.2"]), [401, 401, 429, 401])
+
+    def test_with_trust_only_the_last_entry_counts(self):
+        # a player cannot dodge the limit by writing fake addresses in front of the real one
+        self.assertEqual(
+            self.run_attempts(True, ["a, 9.9.9.9", "b, 9.9.9.9", "c, 9.9.9.9"]), [401, 401, 429])
+
+
+class FakeArgon:
+    """A tiny local stand-in for https://argon.globed.dev, to test the real argon_verify()."""
+
+    def __init__(self):
+        self.requests = []
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                size = int(self.headers.get("Content-Length", 0))
+                body = self.rfile.read(size)
+                outer.requests.append((self.command, self.path, self.headers.get("Content-Type"), body))
+                try:
+                    token = json.loads(body)["token"]
+                except Exception:
+                    token = None
+                status, reply = 200, None
+                if token == "good":
+                    reply = {"valid": True, "account_data": {"account_id": 29843187, "user_id": 5, "username": "Real\u00e9Name"}}
+                elif token == "nodata":
+                    reply = {"valid": True, "account_data": None}
+                elif token == "badid":
+                    reply = {"valid": True, "account_data": {"account_id": "12", "username": "x"}}
+                elif token == "noname":
+                    reply = {"valid": True, "account_data": {"account_id": 42}}
+                elif token == "overloaded":
+                    status, reply = 429, {"error": "slow down"}
+                elif token == "garbage":
+                    data = b"<html>not json</html>"
+                    self.send_response(200); self.send_header("Content-Length", str(len(data))); self.end_headers()
+                    self.wfile.write(data)
+                    return
+                else:
+                    reply = {"valid": False, "account_data": None, "discord_user": None}
+                data = json.dumps(reply).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *args):
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = "http://127.0.0.1:%d" % self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+class ArgonVerifierTest(unittest.TestCase):
+    def setUp(self):
+        self.argon = FakeArgon()
+        self.verify = cs.argon_verify(self.argon.url + "/")  # a trailing slash must not matter
+
+    def tearDown(self):
+        self.argon.close()
+
+    def test_valid_token_gives_the_account_from_argon(self):
+        self.assertEqual(self.verify("good"), (29843187, "RealName"))  # the non-ASCII letter is cleaned
+        # exactly what the Argon v2 documentation asks for: POST /v2/token/validate with {"token": ...}
+        method, path, content_type, body = self.argon.requests[0]
+        self.assertEqual((method, path, content_type), ("POST", "/v2/token/validate", "application/json"))
+        self.assertEqual(json.loads(body), {"token": "good"})
+
+    def test_invalid_token(self):
+        self.assertIs(self.verify("whatever"), False)
+
+    def test_valid_but_without_usable_account_data(self):
+        for token in ["nodata", "badid"]:
+            self.assertIs(self.verify(token), False, token)
+
+    def test_missing_name_gets_a_default(self):
+        self.assertEqual(self.verify("noname"), (42, "Player42"))
+
+    def test_argon_not_usable_means_none(self):
+        self.assertIsNone(self.verify("overloaded"))   # an error answer from Argon
+        self.assertIsNone(self.verify("garbage"))      # an answer that is not JSON
+        self.argon.close()
+        self.assertIsNone(self.verify("good"))         # nobody is listening any more
+
+    def test_the_whole_sign_in_through_the_real_verifier(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = cs.App(os.path.join(folder, "a.db"), self.verify, cs.Limits())
+            status, data = app.handle("POST", "/v1/auth", {}, json.dumps({"argon_token": "good"}).encode(), "1.1.1.1")
+            self.assertEqual((status, data["account_id"], data["username"]), (200, 29843187, "RealName"))
+            status, _ = app.handle("POST", "/v1/auth", {}, json.dumps({"argon_token": "no"}).encode(), "1.1.1.1")
+            self.assertEqual(status, 401)
 
 
 class HelperTest(unittest.TestCase):

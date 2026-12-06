@@ -25,6 +25,9 @@ namespace {
     constexpr float SEARCH_W = 340.f;
     constexpr float SEARCH_H = 240.f;
 
+    // the list that is open right now (set and cleared by the list itself)
+    CollabListPopup* g_openList = nullptr;
+
     matjson::Value requestBody() {
         return matjson::makeObject({ { "v", 1 } }); // "v" is the protocol version
     }
@@ -57,9 +60,18 @@ CollabListPopup* CollabListPopup::create(int page) {
     return nullptr;
 }
 
+CollabListPopup::~CollabListPopup() {
+    if (g_openList == this) g_openList = nullptr;
+}
+
+void CollabListPopup::refreshOpen() {
+    if (g_openList && g_openList->getParent()) g_openList->fetch();
+}
+
 bool CollabListPopup::init(int page) {
     if (!Popup::init(LIST_W, LIST_H)) return false;
     m_page = page;
+    g_openList = this;
 
     this->setID("collab-list-popup"_spr);
     this->setTitle("Collaboration");
@@ -94,18 +106,13 @@ bool CollabListPopup::init(int page) {
         ui::makeButton("PRIVACY", 64.f, 28.f, ui::STEEL, .38f),
         [] { if (auto popup = PrivacyPopup::create()) popup->show(); }
     );
-    // the child windows tell this list to reload; they only do it if it is still open
-    Ref<CollabListPopup> self(this);
-    auto changed = [self] {
-        if (self->getParent()) self->fetch();
-    };
     auto create = ui::makeItem(
         ui::makeButton("NEW COLLAB", 92.f, 28.f, ui::GREEN, .4f),
-        [changed] { if (auto popup = NewCollabPopup::create(changed)) popup->show(); }
+        [] { if (auto popup = NewCollabPopup::create()) popup->show(); }
     );
     auto find = ui::makeItem(
         ui::makeButton("FIND ID", 80.f, 28.f, ui::GOLD, .45f),
-        [changed] { if (auto popup = SearchPopup::create(changed)) popup->show(); }
+        [] { if (auto popup = SearchPopup::create()) popup->show(); }
     );
     privacy->setID("privacy-button"_spr);
     create->setID("new-collab-button"_spr);
@@ -260,7 +267,7 @@ void CollabListPopup::onRemove(int index) {
     auto const id = m_rows[index].id;
     this->setStatus("Leaving...", ui::SOFT_TEXT);
     auto body = matjson::makeObject({ { "id", id } });
-    net::call(m_web, "/v1/collabs/leave", body, [this](net::Reply reply) {
+    net::call(m_leave, "/v1/collabs/leave", body, [this](net::Reply reply) {
         if (!reply.ok) {
             this->setStatus(reply.error, ui::WARNING);
             return;
@@ -271,9 +278,9 @@ void CollabListPopup::onRemove(int index) {
 
 // ------------------------------------------------------------- NewCollabPopup
 
-NewCollabPopup* NewCollabPopup::create(std::function<void()> onChanged) {
+NewCollabPopup* NewCollabPopup::create() {
     auto ret = new NewCollabPopup();
-    if (ret->init(std::move(onChanged))) {
+    if (ret->init()) {
         ret->autorelease();
         return ret;
     }
@@ -281,9 +288,8 @@ NewCollabPopup* NewCollabPopup::create(std::function<void()> onChanged) {
     return nullptr;
 }
 
-bool NewCollabPopup::init(std::function<void()> onChanged) {
+bool NewCollabPopup::init() {
     if (!Popup::init(NEW_W, NEW_H)) return false;
-    m_onChanged = std::move(onChanged);
 
     this->setID("new-collab-popup"_spr);
     this->setTitle("New collab");
@@ -345,18 +351,17 @@ void NewCollabPopup::submit() {
         }
         // `this` can be freed by onClose, so only locals are used after it
         auto collab = *info;
-        auto changed = std::move(m_onChanged);
         this->onClose(nullptr);
-        if (changed) changed();
+        CollabListPopup::refreshOpen();
         showCreatedCollab(collab);
     });
 }
 
 // --------------------------------------------------------------- SearchPopup
 
-SearchPopup* SearchPopup::create(std::function<void()> onChanged) {
+SearchPopup* SearchPopup::create() {
     auto ret = new SearchPopup();
-    if (ret->init(std::move(onChanged))) {
+    if (ret->init()) {
         ret->autorelease();
         return ret;
     }
@@ -364,9 +369,8 @@ SearchPopup* SearchPopup::create(std::function<void()> onChanged) {
     return nullptr;
 }
 
-bool SearchPopup::init(std::function<void()> onChanged) {
+bool SearchPopup::init() {
     if (!Popup::init(SEARCH_W, SEARCH_H)) return false;
-    m_onChanged = std::move(onChanged);
 
     this->setID("find-collab-popup"_spr);
     this->setTitle("Find a collab");
@@ -462,9 +466,8 @@ void SearchPopup::join() {
             this->setStatus(reply.error, ui::WARNING);
             return;
         }
-        // `this` can be freed by onClose, so only locals are used after it
-        auto changed = std::move(m_onChanged);
+        // `this` can be freed by onClose, so nothing of it is used after it
         this->onClose(nullptr);
-        if (changed) changed();
+        CollabListPopup::refreshOpen();
     });
 }

@@ -13,8 +13,8 @@ Level contents and live editing are **not** there yet.
 ## How sign-in works
 The mod never sees or asks for a Geometry Dash password.
 1. The player agrees on the consent screen (what is sent, to which server).
-2. [Argon](https://github.com/GlobedGD/argon) proves who the player is and gives a token.
-3. The mod sends the token once to our server. The server asks Argon whether it is valid, then forgets it, and answers with its own random session.
+2. [Argon](https://github.com/GlobedGD/argon) (version 2, installed as its own mod) proves who the player is and gives a short-lived token. The token is never cached.
+3. The mod sends only that token to our server. The server asks Argon (`POST /v2/token/validate`), takes the account ID and name from Argon's answer (never from the client), forgets the token, and answers with its own random session.
 4. The session lives in memory only. Closing the game ends it. A session belongs to the server that gave it out: if the server address is changed, it is dropped and never sent to the new one.
 
 The Argon token works for other Argon-based services too, so it is only ever sent to the server address the player agreed to.

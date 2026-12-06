@@ -50,9 +50,19 @@ void NetPopup::start() {
         // nothing is sent until the player agrees
         this->setStatus("Waiting for your answer...", ui::SOFT_TEXT);
         Ref<NetPopup> self(this);
-        ConsentPopup::open([self] {
-            if (self->getParent()) self->start();
-        });
+        ConsentPopup::open(
+            [self] {
+                if (self->getParent()) self->start();
+            },
+            [self] {
+                if (self->getParent()) {
+                    self->setStatus(
+                        "Nothing was sent, because you did not agree.\nClose this window and open it again to be asked.",
+                        ui::WARNING
+                    );
+                }
+            }
+        );
         return;
     }
     this->setStatus("Connecting...", ui::SOFT_TEXT);
@@ -68,9 +78,9 @@ void NetPopup::start() {
 
 // ---------------------------------------------------------------- ConsentPopup
 
-void ConsentPopup::open(std::function<void()> onAgree) {
+void ConsentPopup::open(std::function<void()> onAgree, std::function<void()> onDecline) {
     auto popup = new ConsentPopup();
-    if (popup->init(std::move(onAgree))) {
+    if (popup->init(std::move(onAgree), std::move(onDecline))) {
         popup->autorelease();
         popup->show();
         return;
@@ -78,9 +88,10 @@ void ConsentPopup::open(std::function<void()> onAgree) {
     delete popup;
 }
 
-bool ConsentPopup::init(std::function<void()> onAgree) {
+bool ConsentPopup::init(std::function<void()> onAgree, std::function<void()> onDecline) {
     if (!Popup::init(CONSENT_W, CONSENT_H)) return false;
     m_onAgree = std::move(onAgree);
+    m_onDecline = std::move(onDecline);
 
     this->setID("consent-popup"_spr);
     this->setTitle("Before you connect");
@@ -114,7 +125,7 @@ bool ConsentPopup::init(std::function<void()> onAgree) {
 
     auto decline = ui::makeItem(
         ui::makeButton("NO THANKS", 120.f, 28.f, ui::STEEL, .45f),
-        [this] { this->onClose(nullptr); }
+        [this] { this->decline(); }
     );
     auto agree = ui::makeItem(
         ui::makeButton("I AGREE", 120.f, 28.f, ui::GREEN, .5f), [this] { this->agree(); }
@@ -124,6 +135,13 @@ bool ConsentPopup::init(std::function<void()> onAgree) {
     m_buttonMenu->addChildAtPosition(decline, Anchor::Center, at(CONSENT_W / 2 - 70.f, 34.f));
     m_buttonMenu->addChildAtPosition(agree, Anchor::Center, at(CONSENT_W / 2 + 70.f, 34.f));
     return true;
+}
+
+void ConsentPopup::decline() {
+    // `this` can be freed by onClose, so only locals are used after it
+    auto callback = std::move(m_onDecline);
+    this->onClose(nullptr);
+    if (callback) callback();
 }
 
 void ConsentPopup::agree() {

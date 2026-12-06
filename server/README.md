@@ -1,7 +1,7 @@
 # Collaboration server
 
 A small server for the Collaboration mod: rooms with invite IDs, chat, and sign-in with Argon.
-It needs **Python 3.9 or newer and nothing else** (no packages to install).
+It needs **Python 3.9 or newer and nothing else** (no packages to install). It uses the Argon **v2** API.
 
 ## Run it
 
@@ -37,7 +37,8 @@ The server must be reachable from the internet over **HTTPS** and keep its datab
 | `HOST` | `127.0.0.1` | address to listen on (`0.0.0.0` for all) |
 | `PORT` | `8787` | port |
 | `COLLAB_DB` | `collab.db` | path of the SQLite file |
-| `ARGON_URL` | `https://argon.globed.dev` | the Argon server that checks sign-in tokens |
+| `ARGON_URL` | `https://argon.globed.dev` | the Argon server that checks sign-in tokens (`/v2/token/validate`) |
+| `TRUST_PROXY` | (off) | set to `1` only if the server runs behind **one** reverse proxy that adds `X-Forwarded-For` (most hosting platforms do) |
 
 ## What it stores
 Account ID and name (the name comes from Argon, not from the player), collabs and their members,
@@ -47,9 +48,11 @@ Back up the database file if the data matters to you.
 
 ## Safety rules it follows
 - The Argon token is checked once, then thrown away. After that the player holds a random session token and only its hash is stored.
+- Who the player is comes from Argon's answer. An account ID or name sent by the client is ignored, so nobody can sign in as somebody else.
 - Every text is cleaned (printable ASCII, limited length) before it is stored.
 - Every action checks that the player is allowed to do it (for example, only members can read or write a chat).
-- Requests are limited per session and sign-ins per address.
+- Requests are limited per session and sign-ins per address. Behind a proxy, set `TRUST_PROXY=1`, otherwise every player looks like the same address and sign-ins are limited together. Do not set it when the server is reachable directly: the header could be faked.
+- A connection that stays silent for 15 seconds is closed.
 - The log shows the method, path and status only, never headers or bodies.
 
 ## API
@@ -57,7 +60,7 @@ Every call is `POST` with a JSON body, except `GET /v1/status`. All need `Author
 
 | Path | Body | Answer |
 |---|---|---|
-| `/v1/auth` | `account_id`, `argon_token` | `session`, `username`, `expires_in` |
+| `/v1/auth` | `argon_token` | `session`, `account_id`, `username`, `expires_in` |
 | `/v1/collabs/create` | `name` | `collab` |
 | `/v1/collabs/list` | | `collabs` |
 | `/v1/collabs/lookup` | `id` | `collab` |

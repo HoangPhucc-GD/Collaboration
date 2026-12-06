@@ -3,7 +3,7 @@
 #include "Text.hpp"
 #include "Ui.hpp"
 
-#include <argon/argon.hpp>
+#include <dankmeme.argon/argon.hpp>
 
 #include <algorithm>
 
@@ -83,7 +83,7 @@ namespace net {
             if (useSession) request.header("Authorization", "Bearer " + state().session);
             request.bodyJSON(body);
             holder.spawn(
-                request.post(url + path),
+                request.post(url + path, Mod::get()),
                 [done = std::move(done), useSession](web::WebResponse response) {
                     done(toReply(response, useSession));
                 }
@@ -165,19 +165,22 @@ namespace net {
         // `tasks` belongs to the popup, which cancels everything if it is closed.
         tasks.argon.spawn(
             argon::startAuth(),
-            [&tasks, url, next = std::move(next), accountId = account.id](Result<std::string> result) mutable {
+            [&tasks, url, next = std::move(next)](Result<std::string> result) mutable {
                 if (!result.isOk()) {
                     next(false, "Sign-in failed: " + text::clean(std::move(result).unwrapErr(), 80));
                     return;
                 }
                 // Step 2: swap the Argon token for a session of this server.
+                // Only the token is sent: the server finds out who you are from Argon itself,
+                // and never trusts a name or ID that the client could make up.
+                // The token is short-lived and is not kept anywhere.
                 auto token = std::move(result).unwrap();
-                auto body = matjson::makeObject({
-                    { "account_id", accountId },
-                    { "argon_token", token },
-                });
+                auto body = matjson::makeObject({ { "argon_token", token } });
                 send(tasks.web, "/v1/auth", body, false, [url, next = std::move(next)](Reply reply) {
                     if (!reply.ok) {
+                        // Argon advises clearing its token when validation fails, so that
+                        // the next attempt asks for a fresh one
+                        if (reply.code == 401) argon::clearToken();
                         next(false, reply.error);
                         return;
                     }

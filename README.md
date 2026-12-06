@@ -10,7 +10,7 @@ A Geode mod for Geometry Dash 2.2091, by **HoangphuccGD**.
 - **NEW COLLAB** makes a collab with an ID such as `ABCD-2345`
 - **FIND ID** looks up a friend's ID, and **JOIN** adds you
 - **CHAT** with everyone in a collab (refreshes every few seconds)
-- Sign-in with [Argon](https://github.com/GlobedGD/argon): the mod never asks for a password
+- Sign-in with the [Argon](https://github.com/GlobedGD/argon) mod: nobody asks for your password
 - A consent screen before the first connection, and **PRIVACY** to sign out or delete your data
 
 ## Set up
@@ -26,7 +26,7 @@ This mod was written with the help of an AI assistant (Claude, by Anthropic).
 The server has automated tests (`server/test_server.py`).
 
 ## Install
-Needs GD 2.2091, Geode 6.0.0+ and Node IDs 1.24.0+.
+Needs GD 2.2091, Geode 6.0.0+, Node IDs 1.24.0+ and the Argon mod 2.0.0+ (Geode normally offers to download it; if not, install it from the Geode mod list).
 Android: `Android/media/com.geode.launcher/game/geode/mods/`
 Windows: `<Geometry Dash folder>/geode/mods/`
 

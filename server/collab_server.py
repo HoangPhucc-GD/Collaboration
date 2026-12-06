@@ -10,9 +10,12 @@ Settings (environment variables):
     PORT        port                          (default 8787)
     COLLAB_DB   path of the SQLite database   (default collab.db)
     ARGON_URL   Argon server to ask           (default https://argon.globed.dev)
+    TRUST_PROXY set to 1 when the server runs behind ONE reverse proxy that adds the
+                X-Forwarded-For header (most hosting platforms do); see README
 
 Safety rules this server follows:
   * it never sees a Geometry Dash password; it only checks an Argon token
+  * who the player is comes from Argon's answer, never from what the client says
   * the Argon token is used once and then thrown away (never stored, never logged)
   * after that the player gets a random session token; only its hash is stored
   * every text from a player is cleaned before it is stored
@@ -32,12 +35,13 @@ import urllib.request
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "0.2.0"
+VERSION = "0.2.2"
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0, 1
 ID_LENGTH = 8
 ID_PATTERN = re.compile("^[" + ALPHABET + "]{%d}$" % ID_LENGTH)
 
 MAX_BODY = 8 * 1024
+MAX_TOKEN = 4096
 MAX_NAME = 20
 MAX_TEXT = 100
 MAX_COLLABS_HOSTED = 20
@@ -84,21 +88,36 @@ def hash_token(token):
 
 
 def argon_verify(argon_url):
-    """Builds the real verifier: asks the Argon server if a token is valid."""
+    """Builds the real verifier: asks the Argon server (v2) who a token belongs to.
 
-    def verify(account_id, token):
-        query = urllib.parse.urlencode({"account_id": account_id, "authtoken": token})
-        url = "%s/v1/validation/check-strong?%s" % (argon_url.rstrip("/"), query)
-        request = urllib.request.Request(url, headers={"User-Agent": "collab-server/" + VERSION})
+    The verifier takes a token and returns
+      None                      Argon could not be reached or gave an unusable answer
+      False                     the token is not valid
+      (account_id, username)    the token is valid; these come from Argon, not from the player
+    """
+
+    def verify(token):
+        url = "%s/v2/token/validate" % argon_url.rstrip("/")
+        request = urllib.request.Request(
+            url,
+            data=json.dumps({"token": token}).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/json", "User-Agent": "collab-server/" + VERSION},
+        )
         try:
             with urllib.request.urlopen(request, timeout=10) as response:
                 data = json.loads(response.read(65536))
         except (urllib.error.URLError, ValueError, OSError):
-            return None  # Argon could not be reached or answered nonsense
-        if not isinstance(data, dict) or not (data.get("valid_weak") or data.get("valid")):
-            return False, None
-        name = clean_text(data.get("username"), 32)
-        return True, name or None
+            return None
+        if not isinstance(data, dict) or data.get("valid") is not True:
+            return False  # Argon answers 200 with "valid": false for a bad token
+        account = data.get("account_data")
+        if not isinstance(account, dict):
+            return False
+        account_id = account.get("account_id")
+        if not isinstance(account_id, int) or isinstance(account_id, bool) or account_id <= 0:
+            return False
+        return account_id, clean_text(account.get("username"), 32) or "Player%d" % account_id
 
     return verify
 
@@ -124,10 +143,11 @@ class RateLimiter:
 
 
 class App:
-    def __init__(self, db_path, verifier, limits=None):
+    def __init__(self, db_path, verifier, limits=None, trust_proxy=False):
         self.db_path = db_path
         self.verifier = verifier
         self.limits = limits or Limits()
+        self.trust_proxy = trust_proxy
         self.rate = RateLimiter()
         self._last_send = {}
         self._send_lock = threading.Lock()
@@ -213,24 +233,20 @@ class App:
     def _auth(self, body, client_ip):
         if not self.rate.allow("a:" + client_ip, self.limits.auth_per_window, 60):
             raise ApiError(429, "Too many sign-in attempts. Wait a minute.")
-        account_id = body.get("account_id")
         token = body.get("argon_token")
-        if (
-            not isinstance(account_id, int) or isinstance(account_id, bool) or account_id <= 0
-            or not isinstance(token, str) or not 1 <= len(token) <= 512
-        ):
-            raise ApiError(400, "account_id and argon_token are required.")
+        if not isinstance(token, str) or not 1 <= len(token) <= MAX_TOKEN:
+            raise ApiError(400, "argon_token is required.")
 
-        result = self.verifier(account_id, token)
+        result = self.verifier(token)
         del token  # the Argon token is never stored or logged
         if result is None:
             raise ApiError(502, "Could not reach the Argon server. Try again later.")
-        valid, argon_name = result
-        if not valid:
+        if result is False:
             raise ApiError(401, "Sign-in was not accepted. Try again.")
 
-        # the name comes from Argon (the GD servers), not from the player
-        username = clean_text(argon_name, 32) or "Player%d" % account_id
+        # who the player is comes from Argon. Any account_id or username in the
+        # request is ignored, so nobody can sign in as somebody else.
+        account_id, username = result
         session = secrets.token_urlsafe(32)
         now = int(time.time())
         with self._db() as db:
@@ -490,6 +506,16 @@ def make_handler(app):
     class Handler(BaseHTTPRequestHandler):
         server_version = "CollabServer/" + VERSION
         protocol_version = "HTTP/1.1"
+        timeout = 15  # seconds: a connection that stays silent is closed, so it can't hold a thread forever
+
+        def _client_ip(self):
+            ip = self.client_address[0]
+            if app.trust_proxy:
+                # the proxy appends the address it saw as the LAST entry; earlier ones can be faked
+                parts = [p.strip() for p in self.headers.get("X-Forwarded-For", "").split(",") if p.strip()]
+                if parts:
+                    ip = parts[-1][:64]
+            return ip
 
         def _respond(self, status, payload):
             data = json.dumps(payload).encode("utf-8")
@@ -510,7 +536,7 @@ def make_handler(app):
                 self.close_connection = True  # the body is not read, so don't reuse the connection
                 return self._respond(413, {"error": "Request too large."})
             raw = self.rfile.read(size) if size else b""
-            status, payload = app.handle(method, self.path, self.headers, raw, self.client_address[0])
+            status, payload = app.handle(method, self.path, self.headers, raw, self._client_ip())
             self._respond(status, payload)
 
         def do_GET(self):
@@ -534,7 +560,8 @@ def main():
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "8787"))
     argon_url = os.environ.get("ARGON_URL", "https://argon.globed.dev")
-    app = App(os.environ.get("COLLAB_DB", "collab.db"), argon_verify(argon_url))
+    trust_proxy = os.environ.get("TRUST_PROXY") == "1"
+    app = App(os.environ.get("COLLAB_DB", "collab.db"), argon_verify(argon_url), trust_proxy=trust_proxy)
     server = make_server(app, host, port)
     print("Collaboration server %s on http://%s:%d (Argon: %s)" % (VERSION, host, port, argon_url), flush=True)
     try:

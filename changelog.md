@@ -1,3 +1,17 @@
+# v0.2.2
+- Full review of the whole mod and server against the current documentation.
+- Fix: the collab list was never freed after closing it (its buttons kept it alive).
+- Fix: leaving a collab and reloading the list no longer share one network task.
+- If you answer "NO THANKS" on the consent screen, the window now says that nothing was sent.
+- When sign-in is refused, Argon's token is cleared so the next try starts fresh.
+- The server closes silent connections after 15 seconds.
+- The server can run behind a hosting proxy (`TRUST_PROXY=1`), where sign-in limits are counted per player instead of for everybody together.
+
+# v0.2.1
+- Fix: the mod did not build with the newest Geode. Argon is now used as its own mod (Argon 2) instead of being built into this one.
+- Sign-in now sends only the Argon token. The server finds out who you are from Argon itself.
+- The server uses the Argon v2 check.
+
 # v0.2.0
 - Stage 2: rooms, invite IDs and chat now run through a server. Sign-in uses Argon, so no password is asked for.
 - NEW COLLAB in the collab list (the editor button is removed).

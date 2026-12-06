@@ -6,6 +6,7 @@ Collaboration rooms for the editor with invite IDs and chat, running on a server
 
 ## Set up
 
+0. Install the **Argon** mod (version 2 or newer). It handles sign-in. Geode normally offers to download it for you.
 1. Run the server (see the `server` folder of the source code) or get the address of one you trust.
 2. Open this mod's settings and type the **Server address**.
 3. Open the Create menu and tap **Collab**. The first time, the mod shows what it will send and waits for you to agree.
