@@ -1,3 +1,7 @@
+# v0.2.3
+- Fix: the build could not find the Argon mod. Only Argon 2.0.0-beta.1 is published so far, and the mod asked for 2.0.0 or newer. It now asks for 2.0.0-beta.1 or newer, like Globed does.
+- Uploading a .zip to GitHub no longer starts a build by itself.
+
 # v0.2.2
 - Full review of the whole mod and server against the current documentation.
 - Fix: the collab list was never freed after closing it (its buttons kept it alive).
