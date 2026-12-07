@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - "**"
+    # uploading a .zip changes no code yet, so it must not start a build that is bound to fail
+    paths-ignore:
+      - "**.zip"
 
 jobs:
   build:
