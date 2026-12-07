@@ -26,7 +26,7 @@ This mod was written with the help of an AI assistant (Claude, by Anthropic).
 The server has automated tests (`server/test_server.py`).
 
 ## Install
-Needs GD 2.2091, Geode 6.0.0+, Node IDs 1.24.0+ and the Argon mod 2.0.0-beta.1 or newer (Geode normally offers to download it; if not, install it from the Geode mod list).
+Needs GD 2.2091, Geode 6.0.0+, Node IDs 1.24.0+ and the Argon mod 2.0.0+ (Geode normally offers to download it; if not, install it from the Geode mod list).
 Android: `Android/media/com.geode.launcher/game/geode/mods/`
 Windows: `<Geometry Dash folder>/geode/mods/`
 

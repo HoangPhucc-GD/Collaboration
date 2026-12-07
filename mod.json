@@ -8,7 +8,7 @@
     },
     "id": "hoangphuccgd.collaboration",
     "name": "Collaboration",
-    "version": "v0.2.3",
+    "version": "v0.2.2",
     "developer": "HoangphuccGD",
     "description": "Collaboration rooms for the editor with invite IDs and chat, running on a server you choose; live editing is not ready yet.",
     "links": {
@@ -26,7 +26,7 @@
     ],
     "dependencies": {
         "geode.node-ids": ">=v1.24.0",
-        "dankmeme.argon": ">=v2.0.0-beta.1"
+        "dankmeme.argon": ">=2.0.0"
     },
     "resources": {
         "sprites": [
