@@ -20,6 +20,10 @@ protected:
 
     void makeStatus(cocos2d::CCPoint offsetFromCenter, float maxWidth, float scale = .42f);
     void setStatus(std::string const& text, cocos2d::ccColor3B color);
+    // called after every status change; isError is true for a warning message
+    virtual void onStatusChanged(bool isError) {}
+    // tries to connect again (for example after the server was started)
+    void retry();
 
     net::Tasks m_auth; // sign-in tasks
     net::Holder m_web; // the window's own requests
@@ -91,13 +95,17 @@ private:
         ui::Button remove;
     };
 
+    void onStatusChanged(bool isError) override;
     void fetch();
+    void showProblem(std::string const& text);
+    void refreshAccount();
     void populate(std::vector<net::CollabInfo> const& collabs);
     void showPage(int page);
     void setConfirm(int index);
     void onRemove(int index);
 
     net::Holder m_leave; // separate from m_web: leaving then reloading must not replace its own task
+    CCMenuItemSpriteExtra* m_retryItem = nullptr; // shown when the list could not be loaded
     cocos2d::CCLabelBMFont* m_account = nullptr;
     cocos2d::CCLabelBMFont* m_pageLabel = nullptr;
     std::vector<cocos2d::CCNode*> m_dynamic;                // rows made for the current list
@@ -122,6 +130,7 @@ private:
     void submit();
 
     geode::TextInput* m_input = nullptr;
+    ui::Button m_createButton; // grey until the connection is ready
     bool m_ready = false;
     bool m_busy = false;
 };
@@ -141,6 +150,7 @@ private:
 
     geode::TextInput* m_input = nullptr;
     CCMenuItemSpriteExtra* m_joinItem = nullptr;
+    ui::Button m_searchButton; // grey until the connection is ready
     std::string m_found; // ID that JOIN would join
     bool m_ready = false;
     bool m_busy = false;

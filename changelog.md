@@ -1,3 +1,10 @@
+# v0.2.4
+- Connection problems are now explained in words ("Could not connect. Is the server running?") instead of "error -7".
+- New RETRY button in the collab list. NEW COLLAB and FIND ID: the CREATE and SEARCH buttons are grey until the connection is ready, and pressing them early tries to connect again.
+- A problem while a list is shown now appears on the top line, so it never covers the rows.
+- The main buttons of the list are centered; the page arrows moved to the sides.
+- Buttons have a dark outline and a light shine, closer to the game's own buttons.
+
 # v0.2.3
 - Fix: the build could not find the Argon mod. Only Argon 2.0.0-beta.1 is published so far, and the mod asked for 2.0.0 or newer. It now asks for 2.0.0-beta.1 or newer, like Globed does.
 - Uploading a .zip to GitHub no longer starts a build by itself.

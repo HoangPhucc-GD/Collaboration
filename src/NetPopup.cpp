@@ -25,6 +25,12 @@ void NetPopup::setStatus(std::string const& text, ccColor3B color) {
     m_status->setString(text.empty() ? " " : text.c_str());
     m_status->setColor(color);
     m_status->limitLabelWidth(m_statusWidth, m_statusScale, .1f);
+    this->onStatusChanged(color.r == ui::WARNING.r && color.g == ui::WARNING.g && color.b == ui::WARNING.b);
+}
+
+void NetPopup::retry() {
+    this->setStatus("Connecting...", ui::SOFT_TEXT);
+    this->begin();
 }
 
 void NetPopup::begin() {

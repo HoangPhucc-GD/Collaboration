@@ -22,6 +22,15 @@ python3 collab_server.py
 Leave Termux open while you play. In the mod settings set **Server address** to `http://127.0.0.1:8787`.
 This is only for testing on your own phone: friends cannot reach it.
 
+## If the mod says "Could not connect"
+That means the game could not reach the server at the address in the mod settings. Check, in this order:
+1. **Is the server running?** On the phone, open a browser and go to `http://127.0.0.1:8787/v1/status`. You should see `{"ok": true ...}`. If you see nothing, start the server again in Termux (`python3 collab_server.py`).
+2. **Did Android stop Termux?** Android likes to close apps in the background. Run `termux-wake-lock` in Termux before starting the server, and set the battery of Termux to "Unrestricted" in the phone settings.
+3. **Is the address exactly right?** For the same phone it is `http://127.0.0.1:8787` (with `http`, no spaces, no `/` at the end).
+4. Press **RETRY** in the collab list (or CREATE / SEARCH) after fixing it. You do not have to restart the game.
+
+You can also run the server on a computer on the same Wi-Fi: start it with `HOST=0.0.0.0 python3 collab_server.py` and use `http://<the computer's address>:8787` in the mod settings. The consent screen will warn that this is not encrypted, which is fine inside your own home network.
+
 ## Let friends join
 The server must be reachable from the internet over **HTTPS** and keep its database file.
 - Use a host that runs Python or Docker 24/7 and has a persistent disk. Many free hosts put the

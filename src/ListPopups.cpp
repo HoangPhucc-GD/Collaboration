@@ -85,7 +85,7 @@ bool CollabListPopup::init(int page) {
 
     this->makeStatus(at(LIST_W / 2, 150.f), LIST_W - 50.f);
 
-    // bottom row: page arrows, PRIVACY, NEW COLLAB and FIND ID
+    // bottom row: the three main buttons in the middle, page arrows at the sides
     auto previous = ui::makeItem(ui::makeButton("<", 26.f, 24.f, ui::STEEL, .5f), [this] {
         this->showPage(m_page - 1);
     });
@@ -94,12 +94,12 @@ bool CollabListPopup::init(int page) {
     });
     previous->setID("previous-page-button"_spr);
     next->setID("next-page-button"_spr);
-    m_buttonMenu->addChildAtPosition(previous, Anchor::Center, at(34.f, BOTTOM_Y));
-    m_buttonMenu->addChildAtPosition(next, Anchor::Center, at(102.f, BOTTOM_Y));
+    m_buttonMenu->addChildAtPosition(previous, Anchor::Center, at(30.f, BOTTOM_Y));
+    m_buttonMenu->addChildAtPosition(next, Anchor::Center, at(LIST_W - 30.f, BOTTOM_Y));
     m_pageLabel = CCLabelBMFont::create("1/1", "bigFont.fnt");
     m_pageLabel->setScale(.5f);
     m_pageLabel->setID("page-label"_spr);
-    m_mainLayer->addChildAtPosition(m_pageLabel, Anchor::Center, at(68.f, BOTTOM_Y));
+    m_mainLayer->addChildAtPosition(m_pageLabel, Anchor::Center, at(LIST_W / 2, 68.f));
     m_navNodes = { previous, next, m_pageLabel };
 
     auto privacy = ui::makeItem(
@@ -117,27 +117,57 @@ bool CollabListPopup::init(int page) {
     privacy->setID("privacy-button"_spr);
     create->setID("new-collab-button"_spr);
     find->setID("find-id-button"_spr);
-    m_buttonMenu->addChildAtPosition(privacy, Anchor::Center, at(160.f, BOTTOM_Y));
-    m_buttonMenu->addChildAtPosition(create, Anchor::Center, at(250.f, BOTTOM_Y));
-    m_buttonMenu->addChildAtPosition(find, Anchor::Center, at(345.f, BOTTOM_Y));
+    m_buttonMenu->addChildAtPosition(privacy, Anchor::Center, at(106.f, BOTTOM_Y));
+    m_buttonMenu->addChildAtPosition(create, Anchor::Center, at(192.f, BOTTOM_Y));
+    m_buttonMenu->addChildAtPosition(find, Anchor::Center, at(286.f, BOTTOM_Y));
+
+    // when loading fails (for example the server is not running yet), RETRY tries again
+    m_retryItem = ui::makeItem(
+        ui::makeButton("RETRY", 90.f, 26.f, ui::GOLD, .5f), [this] { this->retry(); }
+    );
+    m_retryItem->setID("retry-button"_spr);
+    m_retryItem->setVisible(false);
+    m_buttonMenu->addChildAtPosition(m_retryItem, Anchor::Center, at(LIST_W / 2, 112.f));
 
     this->showPage(0);
     this->begin();
     return true;
 }
 
-void CollabListPopup::onReady() {
+void CollabListPopup::onStatusChanged(bool isError) {
+    // RETRY only makes sense when there is no list on screen that it could cover
+    if (m_retryItem) m_retryItem->setVisible(isError && m_rows.empty());
+}
+
+void CollabListPopup::refreshAccount() {
     auto const name = net::username();
     m_account->setString(name.empty() ? "Connected" : ("Signed in as " + ui::ascii(name)).c_str());
+    m_account->setColor(ui::SOFT_TEXT);
     m_account->limitLabelWidth(LIST_W - 40.f, .4f, .1f);
+}
+
+// With no list on screen the problem is written in the middle; with a list it goes to the
+// top line, so it never covers the rows.
+void CollabListPopup::showProblem(std::string const& text) {
+    if (m_rows.empty()) {
+        this->setStatus(text, ui::WARNING);
+        return;
+    }
+    m_account->setString(text.c_str());
+    m_account->setColor(ui::WARNING);
+    m_account->limitLabelWidth(LIST_W - 40.f, .4f, .1f);
+}
+
+void CollabListPopup::onReady() {
+    this->refreshAccount();
     this->fetch();
 }
 
 void CollabListPopup::fetch() {
-    this->setStatus("Loading...", ui::SOFT_TEXT);
+    this->setStatus(m_rows.empty() ? "Loading..." : "", ui::SOFT_TEXT);
     net::call(m_web, "/v1/collabs/list", requestBody(), [this](net::Reply reply) {
         if (!reply.ok) {
-            this->setStatus(reply.error, ui::WARNING);
+            this->showProblem(reply.error);
             return;
         }
         this->populate(net::parseCollabs(reply.json));
@@ -147,6 +177,7 @@ void CollabListPopup::fetch() {
 void CollabListPopup::populate(std::vector<net::CollabInfo> const& collabs) {
     auto at = [](float x, float y) { return ui::fromCenter(LIST_W, LIST_H, x, y); };
 
+    this->refreshAccount(); // clears an earlier problem message from the top line
     // remove the rows of the previous list (this is not inside one of their callbacks)
     for (auto node : m_dynamic) node->removeFromParent();
     m_dynamic.clear();
@@ -265,11 +296,10 @@ void CollabListPopup::onRemove(int index) {
         return;
     }
     auto const id = m_rows[index].id;
-    this->setStatus("Leaving...", ui::SOFT_TEXT);
     auto body = matjson::makeObject({ { "id", id } });
     net::call(m_leave, "/v1/collabs/leave", body, [this](net::Reply reply) {
         if (!reply.ok) {
-            this->setStatus(reply.error, ui::WARNING);
+            this->showProblem(reply.error);
             return;
         }
         this->fetch();
@@ -313,9 +343,8 @@ bool NewCollabPopup::init() {
     auto cancel = ui::makeItem(
         ui::makeButton("CLOSE", 100.f, 28.f, ui::STEEL, .5f), [this] { this->onClose(nullptr); }
     );
-    auto create = ui::makeItem(
-        ui::makeButton("CREATE", 100.f, 28.f, ui::GREEN, .5f), [this] { this->submit(); }
-    );
+    m_createButton = ui::makeButton("CREATE", 100.f, 28.f, ui::DISABLED, .5f);
+    auto create = ui::makeItem(m_createButton, [this] { this->submit(); });
     cancel->setID("close-button"_spr);
     create->setID("create-button"_spr);
     m_buttonMenu->addChildAtPosition(cancel, Anchor::Center, at(NEW_W / 2 - 62.f, 32.f));
@@ -327,10 +356,15 @@ bool NewCollabPopup::init() {
 
 void NewCollabPopup::onReady() {
     m_ready = true;
+    ui::setButtonColor(m_createButton, ui::GREEN);
 }
 
 void NewCollabPopup::submit() {
-    if (!m_ready || m_busy) return;
+    if (!m_ready) { // not connected yet: pressing the button tries again and says why
+        this->retry();
+        return;
+    }
+    if (m_busy) return;
     // an empty box means "My collab"
     auto name = text::clean(std::string(m_input->getString().c_str()), text::MAX_NAME);
     if (name.empty()) name = "My collab";
@@ -402,9 +436,8 @@ bool SearchPopup::init() {
     auto cancel = ui::makeItem(
         ui::makeButton("CLOSE", 100.f, 28.f, ui::STEEL, .5f), [this] { this->onClose(nullptr); }
     );
-    auto searchItem = ui::makeItem(
-        ui::makeButton("SEARCH", 100.f, 28.f, ui::GOLD, .5f), [this] { this->search(); }
-    );
+    m_searchButton = ui::makeButton("SEARCH", 100.f, 28.f, ui::DISABLED, .5f);
+    auto searchItem = ui::makeItem(m_searchButton, [this] { this->search(); });
     cancel->setID("close-button"_spr);
     searchItem->setID("search-button"_spr);
     m_buttonMenu->addChildAtPosition(cancel, Anchor::Center, at(SEARCH_W / 2 - 62.f, 32.f));
@@ -416,10 +449,15 @@ bool SearchPopup::init() {
 
 void SearchPopup::onReady() {
     m_ready = true;
+    ui::setButtonColor(m_searchButton, ui::GOLD);
 }
 
 void SearchPopup::search() {
-    if (!m_ready || m_busy) return;
+    if (!m_ready) { // not connected yet: pressing the button tries again and says why
+        this->retry();
+        return;
+    }
+    if (m_busy) return;
     m_joinItem->setVisible(false);
     m_found.clear();
 

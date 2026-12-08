@@ -8,7 +8,7 @@
     },
     "id": "hoangphuccgd.collaboration",
     "name": "Collaboration",
-    "version": "v0.2.3",
+    "version": "v0.2.4",
     "developer": "HoangphuccGD",
     "description": "Collaboration rooms for the editor with invite IDs and chat, running on a server you choose; live editing is not ready yet.",
     "links": {

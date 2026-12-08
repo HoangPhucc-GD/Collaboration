@@ -32,6 +32,19 @@ namespace net {
             return value.rfind(prefix, 0) == 0;
         }
 
+        // The web library reports a failed connection as a NEGATIVE number: the error
+        // code of libcurl (for example -7 means "could not connect").
+        std::string networkError(int code) {
+            switch (-code) {
+                case 6: return "Could not find that server address.";
+                case 7: return "Could not connect. Is the server running?";
+                case 28: return "The server took too long to answer.";
+                case 35: case 51: case 58: case 60: case 77:
+                    return "The secure connection failed.";
+                default: return "Could not reach the server (error " + std::to_string(-code) + ").";
+            }
+        }
+
         Reply toReply(web::WebResponse& response, bool usedSession) {
             Reply reply;
             reply.code = response.code();
@@ -58,8 +71,8 @@ namespace net {
                 }
             }
             if (reply.error.empty()) {
-                reply.error = reply.code == 0
-                    ? "Could not reach the server."
+                reply.error = reply.code <= 0
+                    ? networkError(reply.code)
                     : "The server answered with error " + std::to_string(reply.code) + ".";
             }
             // the session ended (or the server forgot it): sign in again next time

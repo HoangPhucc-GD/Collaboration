@@ -89,6 +89,11 @@ namespace ui {
         button.node->setAnchorPoint(CCPoint(.5f, .5f));
 
         float const body = height - EDGE;
+        // a thin dark outline makes the button stand out from the brown window
+        if (auto outline = roundedBox(width + 3.f, height + 3.f, ccColor3B{ 0, 0, 0 }, 150)) {
+            outline->setPosition(CCPoint(width / 2, height / 2));
+            button.node->addChild(outline, -1);
+        }
         button.edge = roundedBox(width, body, darker(color), 255);
         button.face = roundedBox(width, body, color, 255);
         if (button.edge) {
@@ -98,6 +103,14 @@ namespace ui {
         if (button.face) {
             button.face->setPosition(CCPoint(width / 2, body / 2 + EDGE));
             button.node->addChild(button.face, 1);
+        }
+
+        // a light line near the top of the face gives the glossy look of the game's own buttons
+        if (height >= 20.f) {
+            if (auto gloss = CCLayerColor::create(ccColor4B{ 255, 255, 255, 60 }, width - 14.f, 2.f)) {
+                gloss->setPosition(CCPoint(7.f, height - 5.f));
+                button.node->addChild(gloss, 1);
+            }
         }
 
         button.label = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
