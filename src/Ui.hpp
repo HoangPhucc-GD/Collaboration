@@ -19,6 +19,7 @@ namespace ui {
     inline cocos2d::ccColor3B const CYAN = { 0, 230, 255 };
     inline cocos2d::ccColor3B const WARNING = { 255, 120, 120 };
     inline cocos2d::ccColor3B const DISABLED = { 92, 98, 116 };
+    inline cocos2d::ccColor3B const INFO = { 52, 138, 214 };
 
     cocos2d::ccColor3B darker(cocos2d::ccColor3B color, float factor = .6f);
 

@@ -43,9 +43,14 @@ void NetPopup::beginLater(float) {
 }
 
 void NetPopup::start() {
+    if (!net::onlineEnabled()) {
+        // not a problem: the player chose this, so there is no RETRY button
+        this->setStatus("Online features are turned off.\nTurn them on in the mod settings.", ui::SOFT_TEXT);
+        return;
+    }
     auto const url = net::serverUrl();
     if (!net::serverUrlLooksValid(url)) {
-        this->setStatus("No server address yet.\nOpen this mod's settings and enter it.", ui::WARNING);
+        this->setStatus("No server address yet.\nType it in the mod settings (or tap i in the list).", ui::WARNING);
         return;
     }
     if (!currentAccount().loggedIn()) {

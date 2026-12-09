@@ -36,7 +36,8 @@ namespace net {
     };
     using ReplyFn = std::function<void(Reply)>;
 
-    // ---- the server address (a mod setting) and the player's consent
+    // ---- the settings (switch and server address) and the player's consent
+    bool onlineEnabled();                             // the "Online features" switch
     std::string serverUrl();                          // trimmed, without a trailing "/"
     bool serverUrlLooksValid(std::string const& url);
     bool isEncrypted(std::string const& url);         // https, or a server on this device

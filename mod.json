@@ -8,7 +8,7 @@
     },
     "id": "hoangphuccgd.collaboration",
     "name": "Collaboration",
-    "version": "v0.2.4",
+    "version": "v0.2.5",
     "developer": "HoangphuccGD",
     "description": "Collaboration rooms for the editor with invite IDs and chat, running on a server you choose; live editing is not ready yet.",
     "links": {
@@ -34,10 +34,16 @@
         ]
     },
     "settings": {
+        "online-enabled": {
+            "type": "bool",
+            "name": "Online features",
+            "description": "ON: the mod may connect to the server below (it asks you to agree first).\nOFF: the mod never connects to any server. Your server address is kept, so you can turn this on again later.",
+            "default": true
+        },
         "server-url": {
             "type": "string",
             "name": "Server address",
-            "description": "Address of your collaboration server, for example https://example.com. Leave it empty to stay offline.",
+            "description": "The address (IP or web address) of the collaboration server.\n\nTO TURN ON: type the address, for example http://127.0.0.1:8787 (a server on this same phone) or https://your-server.com. Then open Create > Collab and tap I AGREE.\n\nTO TURN OFF: clear this box, or switch off Online features above.\n\nTO MAKE ONE: see the server folder of the source code on GitHub. Use only servers you trust, and prefer https://.",
             "default": ""
         }
     }

@@ -1,3 +1,10 @@
+# v0.2.5
+- New setting **Online features**: a switch that turns all connecting on or off without erasing your server address.
+- The Server address setting now explains how to make a server, turn it on and turn it off (tap the **i** next to it in the mod settings).
+- New blue **i** button in the Collab window: shows what is set right now and how to turn the server address on and off.
+- The mod page text has a full guide to the server address.
+- Nothing is sent while Online features is OFF, even if a window forgets to check.
+
 # v0.2.4
 - Connection problems are now explained in words ("Could not connect. Is the server running?") instead of "error -7".
 - New RETRY button in the collab list. NEW COLLAB and FIND ID: the CREATE and SEARCH buttons are grey until the connection is ready, and pressing them early tries to connect again.

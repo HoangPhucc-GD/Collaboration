@@ -84,6 +84,13 @@ namespace net {
             Holder& holder, std::string const& path, matjson::Value const& body,
             bool useSession, ReplyFn done
         ) {
+            // even if some window forgot to check, nothing leaves the device while this is off
+            if (!onlineEnabled()) {
+                Reply reply;
+                reply.error = "Online features are turned off in the mod settings.";
+                done(std::move(reply));
+                return;
+            }
             auto const url = serverUrl();
             if (!serverUrlLooksValid(url)) {
                 Reply reply;
@@ -105,6 +112,10 @@ namespace net {
     }
 
     // ------------------------------------------------------------- settings
+    bool onlineEnabled() {
+        return Mod::get()->getSettingValue<bool>("online-enabled");
+    }
+
     std::string serverUrl() {
         auto url = trimmed(Mod::get()->getSettingValue<std::string>("server-url"));
         while (!url.empty() && url.back() == '/') url.pop_back();
@@ -141,7 +152,7 @@ namespace net {
     bool signedIn() {
         // A session belongs to one server. If the address was changed, it must never be
         // sent to the new server, so it counts as "not signed in".
-        return !state().session.empty() && state().server == serverUrl();
+        return onlineEnabled() && !state().session.empty() && state().server == serverUrl();
     }
 
     std::string username() {
@@ -155,6 +166,10 @@ namespace net {
     }
 
     void ensureSignedIn(Tasks& tasks, std::function<void(bool, std::string)> next) {
+        if (!onlineEnabled()) {
+            next(false, "Online features are turned off in the mod settings.");
+            return;
+        }
         if (signedIn()) {
             next(true, "");
             return;

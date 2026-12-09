@@ -15,8 +15,11 @@ A Geode mod for Geometry Dash 2.2091, by **HoangphuccGD**.
 
 ## Set up
 1. Run the server in [`server/`](server/README.md), or use the address of one you trust.
-2. In the mod settings, type the **Server address**.
+2. In the mod settings, type the **Server address** and keep **Online features** ON.
 3. Open the Create menu, tap **Collab**, and agree on the consent screen.
+
+**To turn it off:** switch **Online features** OFF (the address is kept) or clear the address.
+The blue **i** button in the Collab window explains this in the game and shows what is set now.
 
 ## Roadmap
 See [docs/PLAN.md](docs/PLAN.md).

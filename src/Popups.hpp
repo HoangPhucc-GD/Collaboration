@@ -74,6 +74,15 @@ private:
     bool m_busy = false;
 };
 
+// "How to connect": how to turn the server address on and off
+class HelpPopup : public geode::Popup {
+public:
+    static HelpPopup* create();
+
+protected:
+    bool init();
+};
+
 // The collabs you are in
 class CollabListPopup : public NetPopup {
 public:

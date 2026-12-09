@@ -17,6 +17,10 @@ namespace {
     constexpr float ROW_H = 40.f;
     constexpr float BOTTOM_Y = 34.f;
 
+    // help
+    constexpr float HELP_W = 390.f;
+    constexpr float HELP_H = 300.f;
+
     // new collab
     constexpr float NEW_W = 320.f;
     constexpr float NEW_H = 210.f;
@@ -114,6 +118,14 @@ bool CollabListPopup::init(int page) {
         ui::makeButton("FIND ID", 80.f, 28.f, ui::GOLD, .45f),
         [] { if (auto popup = SearchPopup::create()) popup->show(); }
     );
+    // the "i" button: how to turn the server address on and off
+    auto help = ui::makeItem(
+        ui::makeButton("i", 26.f, 26.f, ui::INFO, .6f),
+        [] { if (auto popup = HelpPopup::create()) popup->show(); }
+    );
+    help->setID("help-button"_spr);
+    m_buttonMenu->addChildAtPosition(help, Anchor::Center, at(LIST_W - 30.f, LIST_H - 30.f));
+
     privacy->setID("privacy-button"_spr);
     create->setID("new-collab-button"_spr);
     find->setID("find-id-button"_spr);
@@ -508,4 +520,59 @@ void SearchPopup::join() {
         this->onClose(nullptr);
         CollabListPopup::refreshOpen();
     });
+}
+
+// ------------------------------------------------------------------ HelpPopup
+
+HelpPopup* HelpPopup::create() {
+    auto ret = new HelpPopup();
+    if (ret->init()) {
+        ret->autorelease();
+        return ret;
+    }
+    delete ret;
+    return nullptr;
+}
+
+bool HelpPopup::init() {
+    if (!Popup::init(HELP_W, HELP_H)) return false;
+
+    this->setID("help-popup"_spr);
+    this->setTitle("How to connect");
+    auto at = [](float x, float y) { return ui::fromCenter(HELP_W, HELP_H, x, y); };
+
+    // what is set right now, so the player can see it at a glance
+    auto const url = net::serverUrl();
+    bool const on = net::onlineEnabled();
+    std::vector<std::pair<std::string, ccColor3B>> lines = {
+        { on ? "Online features: ON" : "Online features: OFF", on ? ui::GREEN : ui::WARNING },
+        { url.empty() ? "Server address: (none yet)" : "Server address: " + ui::ascii(url),
+          url.empty() ? ui::WARNING : ui::YELLOW },
+        { "", ui::SOFT_TEXT },
+        { "TO TURN IT ON", ui::GOLD },
+        { "1. Get a server address, or run your own (server folder).", ui::SOFT_TEXT },
+        { "2. Open this mod's settings, type it in Server address.", ui::SOFT_TEXT },
+        { "Same phone as the game: http://127.0.0.1:8787", ui::SOFT_TEXT },
+        { "3. Open Collab and tap I AGREE.", ui::SOFT_TEXT },
+        { "TO TURN IT OFF", ui::GOLD },
+        { "Switch off Online features in the settings,", ui::SOFT_TEXT },
+        { "or clear the address.", ui::SOFT_TEXT },
+        { "PRIVACY > DELETE MY DATA erases what the server keeps.", ui::SOFT_TEXT },
+    };
+
+    float y = HELP_H - 62.f;
+    for (auto const& [line, color] : lines) {
+        if (line.empty()) { // a small gap
+            y -= 8.f;
+            continue;
+        }
+        auto label = CCLabelBMFont::create(line.c_str(), "bigFont.fnt");
+        label->limitLabelWidth(HELP_W - 50.f, .4f, .1f);
+        label->setColor(color);
+        label->setAnchorPoint(CCPoint(0.f, .5f));
+        label->setID("help-line"_spr);
+        m_mainLayer->addChildAtPosition(label, Anchor::Center, at(26.f, y));
+        y -= 17.f;
+    }
+    return true;
 }

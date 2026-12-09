@@ -19,7 +19,8 @@ git clone https://github.com/HoangPhucc-GD/Collaboration
 cd Collaboration/server
 python3 collab_server.py
 ```
-Leave Termux open while you play. In the mod settings set **Server address** to `http://127.0.0.1:8787`.
+Leave Termux open while you play. In the mod settings set **Server address** to `http://127.0.0.1:8787` and keep **Online features** ON.
+To stop using it, switch **Online features** OFF in the mod settings (or clear the address) and press `Ctrl+C` in Termux.
 This is only for testing on your own phone: friends cannot reach it.
 
 ## If the mod says "Could not connect"
