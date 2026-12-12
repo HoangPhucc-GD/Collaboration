@@ -24,14 +24,15 @@ Chat and invite IDs are shared through a small server. The **Server address** se
 1. Open this mod's settings.
 2. Type the address in **Server address**, for example `http://127.0.0.1:8787` or `https://your-server.com`.
 3. Make sure **Online features** is ON.
-4. Open **Create > Collab**. The first time, the mod shows what it will send and waits for your answer.
+4. Tap the blue **i** in the Collab window, then **TEST SERVER**: it tells you at once whether the address reaches a server.
+5. Open **Create > Collab**. The first time, the mod shows what it will send and waits for your answer.
 
 ### Turn it off
 - Switch **Online features** OFF. The mod never connects while it is off, and your address is kept.
 - Or clear the **Server address** box.
 - In the Collab window, **PRIVACY > FORGET ME** makes the mod ask again next time, and **DELETE MY DATA** erases what the server keeps about you.
 
-If the window says *Could not connect*, the server is not running or the address is wrong. Start the server and tap **RETRY**.
+If the window says *Could not connect*, nothing is listening at that address: the server is not running (Android may have closed Termux) or the address is wrong. Start the server, check it with **TEST SERVER**, then tap **RETRY**.
 
 ## What you can do
 

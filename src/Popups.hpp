@@ -81,6 +81,14 @@ public:
 
 protected:
     bool init();
+
+private:
+    void test();
+    void showResult(std::string const& text, cocos2d::ccColor3B color);
+
+    net::Holder m_test;
+    cocos2d::CCLabelBMFont* m_result = nullptr;
+    bool m_testing = false;
 };
 
 // The collabs you are in

@@ -19,7 +19,7 @@ namespace {
 
     // help
     constexpr float HELP_W = 390.f;
-    constexpr float HELP_H = 300.f;
+    constexpr float HELP_H = 360.f;
 
     // new collab
     constexpr float NEW_W = 320.f;
@@ -553,7 +553,8 @@ bool HelpPopup::init() {
         { "1. Get a server address, or run your own (server folder).", ui::SOFT_TEXT },
         { "2. Open this mod's settings, type it in Server address.", ui::SOFT_TEXT },
         { "Same phone as the game: http://127.0.0.1:8787", ui::SOFT_TEXT },
-        { "3. Open Collab and tap I AGREE.", ui::SOFT_TEXT },
+        { "3. Tap TEST SERVER below to check that it works.", ui::SOFT_TEXT },
+        { "4. Open Collab and tap I AGREE.", ui::SOFT_TEXT },
         { "TO TURN IT OFF", ui::GOLD },
         { "Switch off Online features in the settings,", ui::SOFT_TEXT },
         { "or clear the address.", ui::SOFT_TEXT },
@@ -574,5 +575,37 @@ bool HelpPopup::init() {
         m_mainLayer->addChildAtPosition(label, Anchor::Center, at(26.f, y));
         y -= 17.f;
     }
+
+    // the connection test: shows at once whether the address reaches a server
+    m_result = CCLabelBMFont::create(" ", "bigFont.fnt");
+    m_result->setID("test-result"_spr);
+    m_mainLayer->addChildAtPosition(m_result, Anchor::Center, at(HELP_W / 2, 72.f));
+    auto testItem = ui::makeItem(
+        ui::makeButton("TEST SERVER", 150.f, 28.f, ui::GOLD, .5f), [this] { this->test(); }
+    );
+    testItem->setID("test-button"_spr);
+    m_buttonMenu->addChildAtPosition(testItem, Anchor::Center, at(HELP_W / 2, 32.f));
     return true;
+}
+
+void HelpPopup::showResult(std::string const& text, ccColor3B color) {
+    m_result->setString(text.c_str());
+    m_result->setColor(color);
+    m_result->limitLabelWidth(HELP_W - 40.f, .4f, .1f);
+}
+
+void HelpPopup::test() {
+    if (m_testing) return;
+    m_testing = true;
+    this->showResult("Testing...", ui::SOFT_TEXT);
+    net::ping(m_test, [this](net::Reply reply) {
+        m_testing = false;
+        if (!reply.ok) {
+            // the address is shown too, so a typing mistake is easy to spot
+            this->showResult(reply.error + "\n" + ui::ascii(net::serverUrl()), ui::WARNING);
+            return;
+        }
+        auto const version = text::clean(net::stringField(reply.json, "version").value_or("?"), 12);
+        this->showResult("The server answered! Version " + version, ui::GREEN);
+    });
 }

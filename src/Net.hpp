@@ -53,6 +53,10 @@ namespace net {
     // The caller must already have the player's consent.
     void ensureSignedIn(Tasks& tasks, std::function<void(bool, std::string)> next);
 
+    // ---- a connection test: asks the server's open status page.
+    // No sign-in and no account data are involved; it only shows whether the address works.
+    void ping(Holder& holder, ReplyFn done);
+
     // ---- calls (POST with a JSON body; the session is added automatically)
     void call(Holder& holder, std::string const& path, matjson::Value const& body, ReplyFn done);
 }

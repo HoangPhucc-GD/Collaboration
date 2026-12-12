@@ -230,6 +230,28 @@ namespace net {
         );
     }
 
+    void ping(Holder& holder, ReplyFn done) {
+        Reply refusal;
+        if (!onlineEnabled()) {
+            refusal.error = "Online features are turned off in the mod settings.";
+        }
+        else if (!serverUrlLooksValid(serverUrl())) {
+            refusal.error = "No server address. Set it in the mod settings.";
+        }
+        if (!refusal.error.empty()) {
+            done(std::move(refusal));
+            return;
+        }
+        web::WebRequest request;
+        request.userAgent("Collaboration-mod");
+        holder.spawn(
+            request.get(serverUrl() + "/v1/status"),
+            [done = std::move(done)](web::WebResponse response) {
+                done(toReply(response, false));
+            }
+        );
+    }
+
     void call(Holder& holder, std::string const& path, matjson::Value const& body, ReplyFn done) {
         if (!signedIn()) {
             Reply reply;

@@ -11,21 +11,22 @@ python3 collab_server.py
 ```
 
 **On the same Android phone as the game (Termux)**
-Install Termux from F-Droid or from its GitHub releases (the Google Play version is old), then:
+Install Termux from F-Droid or from its GitHub releases (the Google Play version is old). Then paste this single line (the first time; if it asks a question, press Enter):
 ```
-pkg update
-pkg install python git
-git clone https://github.com/HoangPhucc-GD/Collaboration
-cd Collaboration/server
-python3 collab_server.py
+cd ~ && pkg install -y python git && git clone https://github.com/HoangPhucc-GD/Collaboration && bash Collaboration/server/termux-start.sh
 ```
-Leave Termux open while you play. In the mod settings set **Server address** to `http://127.0.0.1:8787` and keep **Online features** ON.
+Next times, just run:
+```
+bash ~/Collaboration/server/termux-start.sh
+```
+(and `git -C ~/Collaboration pull` first when there is a new version).
+You should see "Starting the Collaboration server". Leave Termux open while you play. In the mod settings set **Server address** to `http://127.0.0.1:8787` and keep **Online features** ON.
 To stop using it, switch **Online features** OFF in the mod settings (or clear the address) and press `Ctrl+C` in Termux.
 This is only for testing on your own phone: friends cannot reach it.
 
 ## If the mod says "Could not connect"
 That means the game could not reach the server at the address in the mod settings. Check, in this order:
-1. **Is the server running?** On the phone, open a browser and go to `http://127.0.0.1:8787/v1/status`. You should see `{"ok": true ...}`. If you see nothing, start the server again in Termux (`python3 collab_server.py`).
+1. **Is the server running?** In the game, open the Collab window, tap the blue **i**, then **TEST SERVER**. It says at once if the address reaches a server. You can also open `http://127.0.0.1:8787/v1/status` in a browser: you should see `{"ok": true ...}`. If not, start the server again in Termux (`bash ~/Collaboration/server/termux-start.sh`).
 2. **Did Android stop Termux?** Android likes to close apps in the background. Run `termux-wake-lock` in Termux before starting the server, and set the battery of Termux to "Unrestricted" in the phone settings.
 3. **Is the address exactly right?** For the same phone it is `http://127.0.0.1:8787` (with `http`, no spaces, no `/` at the end).
 4. Press **RETRY** in the collab list (or CREATE / SEARCH) after fixing it. You do not have to restart the game.

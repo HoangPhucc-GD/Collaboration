@@ -1,3 +1,8 @@
+# v0.2.6
+- New **TEST SERVER** button in the blue **i** window: checks the server address at once, without signing in, and shows the address it tried.
+- One-line way to start the server in Termux (`server/termux-start.sh`), which also keeps the phone awake.
+- The mod page and the server guide now explain what "Could not connect" means and how to fix it.
+
 # v0.2.5
 - New setting **Online features**: a switch that turns all connecting on or off without erasing your server address.
 - The Server address setting now explains how to make a server, turn it on and turn it off (tap the **i** next to it in the mod settings).
